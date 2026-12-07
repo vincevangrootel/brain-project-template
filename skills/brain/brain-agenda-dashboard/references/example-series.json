@@ -1,0 +1,15 @@
+{
+  "_how": "Copy to <series>.json. One entry per open agenda item: short title, theme key, flag key, next step. Written by a person or an assistant, checked against the item text. An open item without an entry shows under Not sorted yet. Remove an entry once the item is Discussed or Dropped.",
+  "themes": [
+    { "key": "offsite", "name": "Spring offsite", "note": "Everything about the team offsite." },
+    { "key": "clients", "name": "Client work", "note": "Open questions on current engagements." }
+  ],
+  "flags": {
+    "decide": "Decision needed",
+    "owner": "Needs an owner",
+    "waiting": "Waits on someone outside the team"
+  },
+  "items": {
+    "WS1": { "title": "Offsite budget", "theme": "offsite", "flag": "decide", "next": "Agree the budget ceiling." }
+  }
+}

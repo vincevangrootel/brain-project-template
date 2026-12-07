@@ -1,0 +1,13 @@
+{
+  "name": "{{REPO_NAME}}",
+  "owner": {
+    "name": "{{REPO_NAME}} owners"
+  },
+  "plugins": [
+    {
+      "name": "{{COMMAND_PREFIX}}",
+      "source": "./skills/brain/brain-commands",
+      "description": "Commands for the {{REPO_NAME}} brain: /{{COMMAND_PREFIX}}:push, pull, changes, tell, ack, week, review, actions, help."
+    }
+  ]
+}

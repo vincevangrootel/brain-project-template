@@ -1,0 +1,5 @@
+{
+  "name": "{{COMMAND_PREFIX}}",
+  "version": "1.0.0",
+  "description": "Commands for the {{REPO_NAME}} brain: land work, get the latest, catch up, leave and acknowledge notices, the week overview, the weekly review, the open actions."
+}

@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Focus list</title>
+<style>
+:root {
+  /* Layout: summary strip, then four lanes (Focus, Next, Later, Unsorted) side by side, stacked on phones. */
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --ink: #16282c;
+  --muted: #5b6b6e;
+  --line: #d9e0e1;
+  --accent: #054E5A;
+  --accent-soft: #e3eef0;
+  --gold: #E1B77E;
+  --gold-soft: #f8eedf;
+  --bad: #b3261e;
+  --bad-soft: #fbe9e7;
+  --warn: #8a5a00;
+  --warn-soft: #fff3d6;
+  --font-body: "Segoe UI", "Segoe UI Variable", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-display: "Segoe UI Semibold", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a1c; --surface: #172629; --ink: #e6eeef; --muted: #9db0b3; --line: #2a3d41;
+    --accent: #5fb3c0; --accent-soft: #163a40; --gold: #E1B77E; --gold-soft: #3a2f20;
+    --bad: #f2a29b; --bad-soft: #3d1f1c; --warn: #f0c46a; --warn-soft: #3a2f14;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a1c; --surface: #172629; --ink: #e6eeef; --muted: #9db0b3; --line: #2a3d41;
+  --accent: #5fb3c0; --accent-soft: #163a40; --gold: #E1B77E; --gold-soft: #3a2f20;
+  --bad: #f2a29b; --bad-soft: #3d1f1c; --warn: #f0c46a; --warn-soft: #3a2f14;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-body); }
+header { padding: 18px 20px 8px; display: grid; gap: 10px; }
+h1 { font: 600 20px/1.2 var(--font-display); margin: 0; text-wrap: balance; }
+.sub { color: var(--muted); font-size: 13px; }
+.strip { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; display: grid; min-width: 92px; }
+.tile b { font: 600 18px/1.2 var(--font-display); font-variant-numeric: tabular-nums; }
+.tile span { color: var(--muted); font-size: 12px; }
+.tile.bad b { color: var(--bad); }
+.tile.warn b { color: var(--warn); }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tools input[type="search"] { flex: 1 1 220px; min-width: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); font: inherit; }
+.chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.save { color: var(--muted); font-size: 12px; margin-left: auto; }
+.save.err { color: var(--bad); }
+main { padding: 8px 20px 28px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 1100px) { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { main { grid-template-columns: minmax(0, 1fr); padding: 8px 16px 24px; } header { padding: 16px 16px 8px; } }
+.lane { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: grid; grid-template-rows: auto 1fr; min-width: 0; }
+.lane.focus { border-top: 4px solid var(--accent); }
+.lane.next { border-top: 4px solid var(--gold); }
+.lane.later { border-top: 4px solid var(--line); }
+.lane.unsorted { border-top: 4px dashed var(--muted); }
+.lane h2 { margin: 0; padding: 10px 12px 6px; font: 600 15px/1.2 var(--font-display); display: flex; gap: 8px; align-items: baseline; }
+.lane h2 .n { color: var(--muted); font-weight: 400; font-size: 13px; font-variant-numeric: tabular-nums; }
+.lane h2 .hint { margin-left: auto; font-weight: 400; font-size: 12px; color: var(--muted); }
+.lane h2 .hint.over { color: var(--bad); }
+.list { list-style: none; margin: 0; padding: 4px 8px 10px; display: grid; gap: 6px; min-height: 60px; align-content: start; }
+.card { border: 1px solid var(--line); border-left: 4px solid transparent; border-radius: 6px; padding: 7px 9px; background: var(--surface); display: grid; gap: 4px; cursor: grab; }
+.card:focus-visible, .chip:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card.overdue { border-left-color: var(--bad); }
+.card.soon { border-left-color: var(--warn); }
+.card.marked { opacity: .6; }
+.card.marked .txt { text-decoration: line-through; }
+.top { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.id { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent); }
+.pill { font-size: 11px; border-radius: 4px; padding: 0 6px; line-height: 18px; white-space: nowrap; }
+.pill.bad { background: var(--bad-soft); color: var(--bad); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.pill.mute { background: var(--accent-soft); color: var(--muted); }
+.pill.gold { background: var(--gold-soft); color: var(--ink); }
+.txt { overflow-wrap: anywhere; }
+.txt.clip { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.meta { color: var(--muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row select, .row button { font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.row .more { border: 0; background: none; color: var(--accent); padding: 2px 0; }
+.ghost { opacity: .4; }
+.empty { color: var(--muted); font-size: 13px; padding: 8px 4px; }
+.notice { margin: 0 20px; padding: 10px 12px; border-radius: 8px; background: var(--warn-soft); color: var(--ink); font-size: 13px; }
+.notice[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="title">Focus list</h1>
+    <div class="sub" id="asof">Loading your open actions from the action register.</div>
+  </div>
+  <div class="strip" id="strip" aria-label="Summary"></div>
+  <div class="tools">
+    <label for="q" class="sub" style="position:absolute;left:-9999px">Search actions</label>
+    <input type="search" id="q" placeholder="Search by number, text, what it belongs to, or person">
+    <button class="chip" id="f-attn" aria-pressed="false" type="button">Needs attention</button>
+    <button class="chip" id="f-marked" aria-pressed="false" type="button">Marked for the review</button>
+    <span class="save" id="save" role="status"></span>
+  </div>
+</header>
+<p class="notice" id="notice" hidden></p>
+<main id="board"></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+<script>
+const LANES = [
+  { key: "focus", title: "Focus", hint: "This week. Five or fewer" },
+  { key: "next", title: "Next", hint: "After the focus" },
+  { key: "later", title: "Later", hint: "Parked on purpose" },
+  { key: "unsorted", title: "Unsorted", hint: "New or not placed yet" },
+];
+const FOCUS_MAX = 5;
+const state = {
+  actions: [], asof: "", me: "", order: { focus: [], next: [], later: [] }, marks: {},
+  q: "", attn: false, marked: false, canWrite: true, db: null, loaded: false,
+};
+const today = new Date(); today.setHours(0, 0, 0, 0);
+const iso = d => d.toISOString().slice(0, 10);
+const todayIso = iso(new Date(today.getTime() - today.getTimezoneOffset() * 60000));
+const in7 = (() => { const d = new Date(today); d.setDate(d.getDate() + 7); return iso(new Date(d.getTime() - d.getTimezoneOffset() * 60000)); })();
+
+function flags(a) {
+  const f = [];
+  if (a.due && a.due < todayIso) f.push(["Overdue " + a.due, "bad", "overdue"]);
+  else if (a.due && a.due <= in7) f.push(["Due " + a.due, "warn", "soon"]);
+  else if (a.due) f.push(["Due " + a.due, "mute", ""]);
+  else f.push(["No due date", "mute", "nodue"]);
+  const feat = (a.belongs || "").trim();
+  if (!feat) f.push(["No belongs to", "gold", "nofeature"]);
+  return f;
+}
+function needsAttention(a) {
+  return (a.due && a.due <= in7) || !a.belongs;
+}
+function attnRank(a) {
+  if (a.due && a.due < todayIso) return 0;
+  if (a.due && a.due <= in7) return 1;
+  if (!a.belongs) return 2;
+  if (a.due) return 3;
+  return 4;
+}
+function laneOf(id) {
+  for (const k of ["focus", "next", "later"]) if (state.order[k].includes(id)) return k;
+  return "unsorted";
+}
+function idsFor(lane) {
+  const known = new Set(state.actions.map(a => a.id));
+  if (lane !== "unsorted") return state.order[lane].filter(id => known.has(id));
+  const placed = new Set([...state.order.focus, ...state.order.next, ...state.order.later]);
+  return state.actions.filter(a => !placed.has(a.id))
+    .sort((x, y) => attnRank(x) - attnRank(y) || (x.due || "9").localeCompare(y.due || "9") || num(y.id) - num(x.id))
+    .map(a => a.id);
+}
+const num = id => parseInt(String(id).replace(/\D/g, ""), 10) || 0;
+function visible(a) {
+  if (state.attn && !needsAttention(a)) return false;
+  if (state.marked && !state.marks[a.id]) return false;
+  if (!state.q) return true;
+  const hay = [a.id, a.text, a.belongs, a.owner].join(" ").toLowerCase();
+  return state.q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function renderStrip() {
+  const s = document.getElementById("strip"); s.replaceChildren();
+  const A = state.actions;
+  const tiles = [
+    ["Open", A.length, ""],
+    ["Overdue", A.filter(a => a.due && a.due < todayIso).length, "bad"],
+    ["Due in 7 days", A.filter(a => a.due && a.due >= todayIso && a.due <= in7).length, "warn"],
+    ["No due date", A.filter(a => !a.due).length, ""],
+    ["No belongs to", A.filter(a => !a.belongs).length, ""],
+    ["In focus", idsFor("focus").length, idsFor("focus").length > FOCUS_MAX ? "bad" : ""],
+    ["Marked", Object.keys(state.marks).filter(k => A.some(a => a.id === k)).length, ""],
+  ];
+  for (const [label, n, cls] of tiles) {
+    const t = el("div", "tile " + cls); t.append(el("b", "", String(n)), el("span", "", label)); s.append(t);
+  }
+}
+
+function card(a) {
+  const li = el("li", "card"); li.dataset.id = a.id; li.tabIndex = 0;
+  const fl = flags(a);
+  for (const f of fl) if (f[2] === "overdue" || f[2] === "soon") li.classList.add(f[2]);
+  if (state.marks[a.id]) li.classList.add("marked");
+  const top = el("div", "top");
+  top.append(el("span", "id", a.id));
+  for (const [label, kind] of fl) top.append(el("span", "pill " + kind, label));
+  if (state.marks[a.id]) top.append(el("span", "pill bad", state.marks[a.id] === "done" ? "Done? Confirm in the review" : "Drop? Confirm in the review"));
+  const txt = el("div", "txt clip", a.text);
+  const meta = el("div", "meta");
+  if (a.belongs) meta.append(el("span", "", a.belongs));
+  const me = state.me;
+  const others = (a.owner || "").split(",").map(x => x.trim()).filter(x => x && x !== me);
+  if (others.length) meta.append(el("span", "", "With: " + others.join(", ")));
+  if (a.dueNote) meta.append(el("span", "", "Due note: " + a.dueNote));
+  if (a.source) meta.append(el("span", "", "From: " + a.source));
+  const row = el("div", "row");
+  const more = el("button", "more", "Show all"); more.type = "button";
+  more.addEventListener("click", e => { e.stopPropagation(); txt.classList.toggle("clip"); more.textContent = txt.classList.contains("clip") ? "Show all" : "Show less"; });
+  const sel = el("select"); sel.id = "move-" + a.id; sel.setAttribute("aria-label", "Move " + a.id);
+  for (const l of LANES) { const o = el("option", "", l.title); o.value = l.key; sel.append(o); }
+  sel.value = laneOf(a.id);
+  sel.addEventListener("change", () => { moveTo(a.id, sel.value, -1); });
+  const mk = el("select"); mk.id = "mark-" + a.id; mk.setAttribute("aria-label", "Mark " + a.id + " for the review");
+  for (const [v, t] of [["", "No mark"], ["done", "Mark as done"], ["drop", "Mark to drop"]]) { const o = el("option", "", t); o.value = v; mk.append(o); }
+  mk.value = state.marks[a.id] || "";
+  mk.addEventListener("change", () => { if (mk.value) state.marks[a.id] = mk.value; else delete state.marks[a.id]; save(); render(); });
+  row.append(more, sel, mk);
+  if (!state.canWrite) { sel.disabled = true; mk.disabled = true; }
+  li.append(top, txt, meta, row);
+  return li;
+}
+
+let sortables = [];
+function render() {
+  renderStrip();
+  const board = document.getElementById("board");
+  sortables.forEach(s => s.destroy()); sortables = [];
+  board.replaceChildren();
+  const byId = new Map(state.actions.map(a => [a.id, a]));
+  for (const l of LANES) {
+    const sec = el("section", "lane " + l.key); sec.setAttribute("aria-labelledby", "h-" + l.key);
+    const h = el("h2"); h.id = "h-" + l.key;
+    const ids = idsFor(l.key);
+    h.append(el("span", "", l.title), el("span", "n", String(ids.length)));
+    const hint = el("span", "hint", l.key === "focus" && ids.length > FOCUS_MAX ? ids.length + " in focus, choose " + FOCUS_MAX : l.hint);
+    if (l.key === "focus" && ids.length > FOCUS_MAX) hint.classList.add("over");
+    h.append(hint);
+    const ul = el("ul", "list"); ul.dataset.lane = l.key;
+    let shown = 0;
+    for (const id of ids) { const a = byId.get(id); if (a && visible(a)) { ul.append(card(a)); shown++; } }
+    if (!shown) ul.append(el("li", "empty", state.loaded ? (ids.length ? "Nothing matches the filter." : "Drag actions here.") : "Loading."));
+    sec.append(h, ul); board.append(sec);
+    if (window.Sortable && state.canWrite) {
+      sortables.push(Sortable.create(ul, {
+        group: "lanes", animation: 120, ghostClass: "ghost", filter: ".empty, select, button", preventOnFilter: false,
+        delay: 120, delayOnTouchOnly: true,
+        onEnd: ev => {
+          const id = ev.item.dataset.id; const to = ev.to.dataset.lane;
+          const vis = [...ev.to.querySelectorAll(".card")].map(c => c.dataset.id);
+          const after = vis[vis.indexOf(id) - 1];
+          moveTo(id, to, after ? after : null);
+        },
+      }));
+    }
+  }
+}
+
+function moveTo(id, lane, afterId) {
+  for (const k of ["focus", "next", "later"]) state.order[k] = state.order[k].filter(x => x !== id);
+  if (lane !== "unsorted") {
+    const arr = state.order[lane];
+    if (afterId === -1) arr.push(id);
+    else if (afterId === null) arr.unshift(id);
+    else { const i = arr.indexOf(afterId); arr.splice(i < 0 ? arr.length : i + 1, 0, id); }
+  }
+  save(); render();
+  const c = document.querySelector('.card[data-id="' + CSS.escape(id) + '"]'); if (c) c.focus();
+}
+
+let saveTimer = null, saving = false, dirty = false;
+function setSave(t, err) { const s = document.getElementById("save"); s.textContent = t; s.classList.toggle("err", !!err); }
+function save() {
+  if (!state.db || !state.canWrite) { setSave("Not saved: storage is not available in this view.", true); return; }
+  dirty = true; setSave("Saving");
+  clearTimeout(saveTimer); saveTimer = setTimeout(flush, 600);
+}
+async function flush() {
+  if (saving) { saveTimer = setTimeout(flush, 400); return; }
+  if (!dirty) return;
+  dirty = false; saving = true;
+  const marks = {}; for (const [k, v] of Object.entries(state.marks)) if (v) marks[k] = v;
+  try {
+    await state.db.doc("board/order").set({ focus: state.order.focus, next: state.order.next, later: state.order.later, marks, updatedAt: new Date().toISOString() });
+    setSave("Saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+  } catch (e) {
+    if (e && e.code === "invalid_argument") { state.canWrite = false; setSave("You can view this list but not change it.", true); render(); }
+    else setSave("Not saved. Try again in a moment.", true);
+  } finally { saving = false; }
+}
+
+function showNotice(t) { const n = document.getElementById("notice"); n.textContent = t; n.hidden = !t; }
+
+document.getElementById("q").addEventListener("input", e => { state.q = e.target.value.trim(); render(); });
+for (const [id, key] of [["f-attn", "attn"], ["f-marked", "marked"]]) {
+  const b = document.getElementById(id);
+  b.addEventListener("click", () => { state[key] = !state[key]; b.setAttribute("aria-pressed", String(state[key])); render(); });
+}
+
+render();
+
+async function loadSnapshot() {
+  try {
+    const r = await fetch("snapshot.json", { cache: "no-store" });
+    if (!r.ok) throw new Error(String(r.status));
+    const d = await r.json();
+    state.actions = Array.isArray(d.actions) ? d.actions.filter(a => a && typeof a.id === "string") : [];
+    state.asof = d.asof ? String(d.asof) : "";
+    state.me = d.me ? String(d.me) : "";
+    if (state.me) { document.getElementById("title").textContent = state.me + "'s focus list"; document.title = state.me + "'s focus list"; }
+    document.getElementById("asof").textContent = "Your open actions as owner or co-owner, from the action register on " + state.asof + ". Drag them into your order. The weekly review reads it.";
+  } catch (e) {
+    document.getElementById("asof").textContent = "The action list could not be loaded. Run the review command to refresh it.";
+  }
+  state.loaded = true; render();
+}
+loadSnapshot();
+
+(async () => {
+  const db = await claude.use("db");
+  if (!db) { showNotice("Your order cannot be saved in this view. Open the page on claude.ai while signed in."); return; }
+  state.db = db;
+  const user = await claude.use("user");
+  if (user && user.can) { try { const w = await user.can("data.write"); if (w === false) state.canWrite = false; } catch (e) {} }
+  let gotOrder = false;
+  const timer = setTimeout(() => { if (!gotOrder) showNotice("Your saved order cannot be reached yet. It shows as soon as it loads."); }, 10000);
+  db.doc("board/order").onSnapshot(snap => {
+    if (dirty || saving) return;
+    const d = snap.exists ? snap.data() : null;
+    const arr = v => Array.isArray(v) ? v.filter(x => typeof x === "string") : [];
+    state.order = { focus: arr(d && d.focus), next: arr(d && d.next), later: arr(d && d.later) };
+    state.marks = {};
+    if (d && d.marks && typeof d.marks === "object") for (const [k, v] of Object.entries(d.marks)) if (v === "done" || v === "drop") state.marks[k] = v;
+    if (!snap.metadata.fromCache) { gotOrder = true; clearTimeout(timer); showNotice(""); }
+    render();
+  }, () => { clearTimeout(timer); showNotice("Your saved order could not be loaded."); });
+})();
+</script>
+</body>
+</html>

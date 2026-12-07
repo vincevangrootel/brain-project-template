@@ -1,0 +1,19 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
+__pycache__/
+*.pyc
+
+# one worktree per chat, see _config/git-workflow.md
+_wt/
+
+# credentials and per-machine identity, see _config/agent-access.md
+_local/*
+!_local/owner.env.example
+
+# files some assistant apps save into a connected folder. Binaries go to the file store, see _config/files.md
+Claude outputs/

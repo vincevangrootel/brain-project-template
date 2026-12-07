@@ -1,0 +1,12 @@
+# Normalise every text file to LF, whichever operating system checked it out or committed it,
+# so every machine sees the same bytes.
+* text=auto eol=lf
+
+# Real binaries: never let git normalise these, or it corrupts them.
+*.png binary
+*.jpg binary
+*.pdf binary
+*.potx binary
+*.pptx binary
+*.docx binary
+*.xlsx binary

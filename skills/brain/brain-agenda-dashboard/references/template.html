@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+/* Layout: summary strip, then a board with one column per theme, then the closed items as a table. */
+:root {
+  --bg: #f4f6f6;
+  --surface: #ffffff;
+  --ink: #17282b;
+  --muted: #5b6d70;
+  --line: #d9e1e2;
+  --accent: #054E5A;
+  --accent-soft: #e3eeef;
+  --gold: #E1B77E;
+  --gold-soft: #f8eedf;
+  --gold-ink: #7a5419;
+  --bad: #b3322c;
+  --bad-soft: #f8e4e2;
+  --good: #2f7a4b;
+  --good-soft: #e2f1e7;
+  --font-body: "Segoe UI", "Segoe UI Variable", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1a1c; --surface: #16262a; --ink: #e5eeef; --muted: #9db0b3; --line: #2a3e42;
+    --accent: #5fb3bf; --accent-soft: #173a40; --gold: #E1B77E; --gold-soft: #3a2f1e; --gold-ink: #f0cf9f;
+    --bad: #f08a83; --bad-soft: #3e2120; --good: #7fcf9b; --good-soft: #1b3526;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1a1c; --surface: #16262a; --ink: #e5eeef; --muted: #9db0b3; --line: #2a3e42;
+  --accent: #5fb3bf; --accent-soft: #173a40; --gold: #E1B77E; --gold-soft: #3a2f1e; --gold-ink: #f0cf9f;
+  --bad: #f08a83; --bad-soft: #3e2120; --good: #7fcf9b; --good-soft: #1b3526;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.45 var(--font-body); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 24px 20px 48px; display: grid; gap: 20px; }
+header { display: grid; gap: 4px; border-left: 6px solid var(--accent); padding-left: 14px; }
+h1 { margin: 0; font-size: 24px; font-weight: 700; text-wrap: balance; color: var(--accent); }
+.sub { color: var(--muted); }
+h2 { margin: 0; font-size: 15px; font-weight: 700; text-wrap: balance; }
+
+.summary { display: flex; flex-wrap: wrap; gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; min-width: 150px; display: grid; gap: 2px; cursor: pointer; text-align: left; font: inherit; color: inherit; }
+.tile .num { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.tile .lbl { color: var(--muted); font-size: 12.5px; }
+.tile[aria-pressed="true"] { outline: 2px solid var(--accent); outline-offset: -1px; }
+.tile:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tile.f-waiting .num { color: var(--gold-ink); }
+.tile.f-owner .num, .tile.f-overdue .num { color: var(--bad); }
+.tile.f-all .num { color: var(--accent); }
+.hint { color: var(--muted); font-size: 12.5px; }
+
+.board { display: grid; grid-template-columns: repeat(5, minmax(250px, 1fr)); gap: 14px; overflow-x: auto; padding-bottom: 4px; }
+.col { display: grid; gap: 10px; align-content: start; }
+.colhead { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 3px solid var(--accent); padding-bottom: 6px; }
+.colhead .count { color: var(--muted); font-variant-numeric: tabular-nums; }
+.colnote { color: var(--muted); font-size: 12.5px; margin-top: -4px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 8px; padding: 10px 12px; display: grid; gap: 7px; }
+.card.waiting { border-left-color: var(--gold); }
+.card.owner { border-left-color: var(--bad); }
+.card.blocked { border-left-color: var(--muted); }
+.card.unsorted { border-left-color: var(--line); }
+.card.hidden { display: none; }
+.top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.id { font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.age { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.age.old { color: var(--bad); font-weight: 600; }
+.title { font-weight: 600; font-size: 14.5px; line-height: 1.3; }
+.next { font-size: 13px; }
+.next b { color: var(--muted); font-weight: 600; }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); justify-self: start; }
+.chip.waiting { background: var(--gold-soft); color: var(--gold-ink); }
+.chip.owner { background: var(--bad-soft); color: var(--bad); }
+.chip.blocked { background: var(--line); color: var(--ink); }
+.acts { display: grid; gap: 4px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.act { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; font-size: 12.5px; }
+.act .aid { font-weight: 700; font-variant-numeric: tabular-nums; }
+.act .meta { color: var(--muted); }
+.pill { font-size: 11px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--line); color: var(--ink); margin-left: 4px; }
+.pill.Open { background: var(--accent-soft); color: var(--accent); }
+.pill.Done { background: var(--good-soft); color: var(--good); }
+.pill.over { background: var(--bad-soft); color: var(--bad); }
+details { font-size: 12.5px; color: var(--muted); }
+details summary { cursor: pointer; color: var(--accent); }
+details p { margin: 6px 0 0; color: var(--ink); max-width: 65ch; }
+
+.closed { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; }
+td.n { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; color: var(--accent); }
+td.o { max-width: 70ch; }
+footer { color: var(--muted); font-size: 12px; }
+@media (max-width: 700px) { .board { grid-template-columns: 1fr; overflow-x: visible; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="h1"></h1>
+    <div class="sub" id="sub"></div>
+  </header>
+
+  <section class="summary" id="summary" aria-label="Filter by state"></section>
+  <div class="hint">Click a tile to show only those items. Click it again to show all.</div>
+
+  <section class="board" id="board" aria-label="Open items by theme"></section>
+
+  <section class="closed" aria-labelledby="closedh">
+    <h2 id="closedh">Closed items (Discussed or Dropped)</h2>
+    <div class="tablewrap"><table id="closed"><thead><tr><th>#</th><th>Item</th><th>Status</th><th>Raised</th><th>Outcome</th></tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+const D = /*DATA*/null;
+const ITEMS = D.items;
+const THEMES = D.themes.map(x => [x.key, x.name, x.note || '']);
+const FLAGS = D.flags;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const open = ITEMS.filter(i => i.status === 'Open').sort((a, b) => b.age - a.age);
+const closed = ITEMS.filter(i => i.status !== 'Open').sort((a, b) => b.n - a.n);
+const overdueItems = open.filter(i => i.actions.some(a => a.overdue));
+
+document.getElementById('h1').textContent = `${D.name}: open items`;
+document.getElementById('sub').textContent = `${D.weekday} ${D.today}. ${open.length} open of ${ITEMS.length} items.` +
+  (open.length ? ` Oldest open item: ${open[0].id}, ${open[0].age} days.` : '');
+document.getElementById('foot').textContent = `Source: operations/meetings/${D.series}/agenda.md (updated ${D.updated}) and operations/actions.md, built on ${D.today}. ` +
+  `Age counts days since the item was raised. Short titles, themes and next steps come from the curation file of skill brain-agenda-dashboard; the full item text is under each card. ` +
+  `Rebuild: python3 skills/brain/brain-agenda-dashboard/scripts/build_dashboard.py ${D.series}`;
+
+// Summary tiles
+const tiles = [['all', 'All open items', open.length]];
+for (const f of Object.keys(FLAGS)) {
+  tiles.push([f, FLAGS[f], open.filter(i => i.flag === f).length]);
+}
+tiles.push(['overdue', 'With an overdue linked action', overdueItems.length]);
+const sum = document.getElementById('summary');
+sum.innerHTML = tiles.filter(([k, l, n]) => n > 0 || k === 'all').map(([k, l, n]) =>
+  `<button type="button" class="tile f-${k}" data-f="${k}" aria-pressed="${k === 'all'}" id="tile-${k}"><span class="num">${n}</span><span class="lbl">${esc(l)}</span></button>`).join('');
+
+function actionHtml(a) {
+  const pill = a.overdue ? '<span class="pill over">Overdue</span>' : `<span class="pill ${esc(a.status.split(' ')[0])}">${esc(a.status)}</span>`;
+  return `<div class="act"><span class="aid">${esc(a.id)}</span><span>${esc(a.text.length > 110 ? a.text.slice(0, 107) + '...' : a.text)}${pill}<br><span class="meta">${esc(a.owner)} · due ${esc(a.due)}</span></span></div>`;
+}
+
+function cardHtml(i) {
+  const acts = i.actions.length ? `<div class="acts">${i.actions.map(actionHtml).join('')}</div>` : '';
+  return `<article class="card ${i.flag}" data-flag="${i.flag}" data-over="${i.actions.some(a => a.overdue)}">
+    <div class="top"><span class="id">${i.id}</span><span class="age ${i.age > 45 ? 'old' : ''}">${i.age} days · ${esc(i.by)}</span></div>
+    <div class="title">${esc(i.title)}</div>
+    <span class="chip ${i.flag}">${esc(FLAGS[i.flag] || i.flag)}</span>
+    ${i.next ? `<div class="next"><b>Next:</b> ${esc(i.next)}</div>` : ''}
+    ${acts}
+    <details><summary>Full item text</summary><p>${esc(i.text)}</p><p>Raised ${esc(i.on)} in ${esc(i.src)}</p></details>
+  </article>`;
+}
+
+document.getElementById('board').style.gridTemplateColumns = window.matchMedia('(max-width: 700px)').matches ? '1fr' : `repeat(${THEMES.length}, minmax(250px, 1fr))`;
+document.getElementById('board').innerHTML = THEMES.map(([k, name, note]) => {
+  const list = open.filter(i => i.theme === k);
+  return `<div class="col"><div class="colhead"><h2>${esc(name)}</h2><span class="count">${list.length}</span></div>${note ? `<div class="colnote">${esc(note)}</div>` : ''}${list.map(cardHtml).join('')}</div>`;
+}).join('');
+
+document.querySelector('#closed tbody').innerHTML = closed.map(i =>
+  `<tr><td class="n">${i.id}</td><td>${esc(i.title)}</td><td>${esc(i.raw_status)}</td><td style="white-space:nowrap">${esc(i.on)}</td><td class="o">${esc(i.outcome || '')}</td></tr>`).join('');
+
+sum.addEventListener('click', e => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  let f = t.dataset.f;
+  if (t.getAttribute('aria-pressed') === 'true' && f !== 'all') f = 'all';
+  sum.querySelectorAll('.tile').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.f === f)));
+  document.querySelectorAll('.card').forEach(c => {
+    const show = f === 'all' || (f === 'overdue' ? c.dataset.over === 'true' : c.dataset.flag === f);
+    c.classList.toggle('hidden', !show);
+  });
+});
+</script>
+</body>
+</html>
