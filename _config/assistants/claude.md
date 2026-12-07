@@ -61,7 +61,8 @@ Documents: none. The project points at the repo. Repo content pasted into a proj
 `skills/brain/brain-commands/` is a Claude plugin. Its name is the command prefix, so the commands read `/{{COMMAND_PREFIX}}:push`.
 
 - Claude Code: `/plugin marketplace add {{REPO_SLUG}}`, then `/plugin install {{COMMAND_PREFIX}}@{{REPO_NAME}}`. The marketplace file is `.claude-plugin/marketplace.json` at the repo root.
-- Claude apps: zip the folder and add it as a plugin: `cd skills/brain/brain-commands && zip -r /tmp/{{COMMAND_PREFIX}}.zip . -x '*.pyc' -x '__pycache__/*'`. Check the menu path on the first install and write it here.
+- Claude desktop or web: Customize, Plugins, Add marketplace, `{{REPO_SLUG}}`, then install. A private repo needs the Claude GitHub App on it. Or upload a zip of the folder on the same page: `cd skills/brain/brain-commands && zip -r /tmp/{{COMMAND_PREFIX}}-plugin.zip . -x '*.pyc' -x '__pycache__/*'`. Verified 2026-12-07 against [Install plugins](https://claude.com/docs/cowork/guide/plugins).
+- Update: Update on the marketplace in the app, `/plugin marketplace update {{REPO_NAME}}` in Claude Code.
 - Check: type `/{{COMMAND_PREFIX}}:`. Nine commands show.
 - The plugin is the one skill installed per person. Every other skill stays in the repo only.
 

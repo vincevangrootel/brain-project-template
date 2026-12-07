@@ -17,3 +17,6 @@ _local/*
 
 # files some assistant apps save into a connected folder. Binaries go to the file store, see _config/files.md
 Claude outputs/
+
+# the command plugin zip, made for upload, see README.md
+*-plugin.zip

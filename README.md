@@ -92,4 +92,19 @@ With command prefix `xyz`, set in `_config/brain.env`:
 | `/xyz:actions` | The open actions, and a review walk-through |
 | `/xyz:help` | Every command with examples |
 
-Every command also works without the plugin, as a wrapper call or a spoken sentence: `_config/git-workflow.md`.
+Every command also works without the plugin, as a wrapper call or a spoken sentence: `_config/git-workflow.md`, What you say.
+
+### Install the command plugin
+
+The commands come from a Claude plugin in `skills/brain/brain-commands/`. The repo is its own marketplace: `.claude-plugin/marketplace.json` at the root lists the plugin. Each person installs it once, in each Claude product they use.
+
+| Where | How |
+|---|---|
+| Claude Code | `/plugin marketplace add owner/brain-example`, then `/plugin install xyz@brain-example` |
+| Claude desktop or web | Customize, Plugins, Add marketplace. Enter `owner/brain-example`, then install `xyz`. A private repo needs the Claude GitHub App installed on it. Without the app: upload a zip of the plugin folder on the same Plugins page |
+| Other assistants | No plugin. Use the spoken forms or the wrapper |
+
+- Check: type `/xyz:`. Nine commands show.
+- Update: when the plugin changes on `main`, a notice says so. In the app, click Update on the marketplace. In Claude Code, `/plugin marketplace update brain-example`.
+- Make the zip: `cd skills/brain/brain-commands && zip -r ../../../xyz-plugin.zip . -x '*.pyc' -x '__pycache__/*'`. Do not commit the zip.
+- Details and known behaviour: `_config/assistants/claude.md`, The command plugin.
