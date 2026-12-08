@@ -54,7 +54,16 @@ Record which instruction file this assistant read, and the date, in `_config/ass
 
 An owner shares the file store folder named in `_config/files.md` with the person. The person opens one link from a knowledge file and checks it resolves.
 
-## 7. A first small commit on `main`
+## 7. Bring in what your assistant already holds
+
+Work the team needs often sits in the person's own assistant account: project files, project instructions, the assistant's memory, chats with decisions, generated files. Bring it into the repo before the person starts here. After that, the repo is the copy that counts.
+
+1. List what is there. The person opens what the assistant cannot see by itself.
+2. Give each item a home: text in `knowledge/` or `operations/`, a decision or open question in its register, a writing rule in `_config/voice.md`, a recurring recipe in `skills/`, a binary in the file store at the mirrored path with a link from the markdown. Personal or unrelated items stay out.
+3. Show the person the list, with the home for each item and what stays out. Write only after they agree.
+4. Commit it as one topic, for example `knowledge: bring in from <assistant>`.
+
+## 8. A first small commit on `main`
 
 Something small and real: the owner file is a good one. The assistant commits it and the person types `/{{COMMAND_PREFIX}}:push`. Then `/{{COMMAND_PREFIX}}:tell all <first-name> is on board`.
 
@@ -67,4 +76,5 @@ Before the person starts real work, test the assistant. Open the repo in a new s
 - `_tools/agent-git.sh check` prints `auth: ok`.
 - The owner file is on `main`, with a row in `_config/owners/README.md`.
 - The cold-open test passed, or its failure is recorded.
+- What the person's assistant already held is in the repo, or they said there is nothing.
 - One commit of the new person is on `main`.

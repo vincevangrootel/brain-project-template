@@ -88,6 +88,8 @@ If you cannot push, give the owner these lines to run in a terminal in the repo 
 
 Replace the status line at the top with the date and your assistant's name, commit it with the message `Mark setup done`, and push. From now on assistants skip this file, as `CONTEXT.md` says.
 
+Then bring in what the owner's assistant already holds: `_config/onboarding.md`, step 7. Do it before anyone else joins.
+
 Tell the owner the next step: each new person reads `_config/onboarding.md` with their own assistant.
 
 ## Checks

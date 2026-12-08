@@ -331,7 +331,7 @@ case "${1:-}" in
     echo "folder:   $( [ "$IN_WT" = 1 ] && echo "worktree $(rel "$WT")" || echo "main checkout")"
     echo "branch:   $(branch)"
     case "$OWNER_EMAIL" in *users.noreply.github.com) ;; *) echo "WARNING: not a GitHub noreply address, pushes will be rejected with GH007";; esac
-    recipients | grep -xF "$PREFIX" >/dev/null || echo "WARNING: no _config/owners/$PREFIX.md, so no notice can be addressed to you. See _config/onboarding.md, step 5."
+    recipients | grep -xF "$PREFIX" >/dev/null || echo "WARNING: no _config/owners/$PREFIX.md, so no notice can be addressed to you. See _config/onboarding.md, step 4."
     rebasing && echo "WARNING: a CONFLICT is open in this folder. Show it to the user: git diff. Then continue or abort."
     # shellcheck disable=SC2015 # echo cannot fail here, so || only runs when ls-remote fails.
     if [ "$AUTH" = token ]; then
